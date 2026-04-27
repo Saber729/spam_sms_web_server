@@ -1,0 +1,989 @@
+{% extends 'base.html' %}
+
+{% block title %}在线检测 - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detection-form {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 30px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+    .result-panel {
+        margin-top: 30px;
+    }
+    .table > tbody > tr.success > td {
+        background-color: rgba(40, 167, 69, 0.1);
+    }
+    .table > tbody > tr.info > td {
+        background-color: rgba(23, 162, 184, 0.1);
+    }
+    .table > tbody > tr.warning > td {
+        background-color: rgba(255, 193, 7, 0.1);
+    }
+    .table > tbody > tr.error > td {
+        background-color: rgba(220, 53, 69, 0.1);
+    }
+    .btn-check {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        border: none;
+        color: white;
+        transition: all 0.3s;
+    }
+    .btn-check:hover {
+        background: linear-gradient(45deg, #764ba2, #667eea);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+    }
+    .final-result {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .final-result.spam {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+    .final-result.normal {
+        background-color: rgba(40, 167, 69, 0.1);
+        color: #28a745;
+    }
+    .nav-links {
+        margin: 20px 0;
+        text-align: right;
+    }
+    
+    /* 可视化区域样式 */
+    .visualization-section {
+        margin-top: 30px;
+        display: none;
+    }
+    .visualization-section h3 {
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+        color: #4a5568;
+    }
+    .vis-container {
+        margin-bottom: 30px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    .vis-container:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transform: translateY(-2px);
+    }
+    .wordcloud-container, .chart-container {
+        height: 300px;
+        width: 100%;
+        position: relative;
+    }
+    .stats-container {
+        padding: 20px;
+        background-color: rgba(237,242,247,0.3);
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    .stat-item {
+        display: inline-block;
+        margin-right: 15px;
+        margin-bottom: 10px;
+        padding: 8px 15px;
+        border-radius: 8px;
+        background-color: rgba(237,242,247,0.7);
+        transition: all 0.3s ease;
+    }
+    .stat-item:hover {
+        background-color: rgba(237,242,247,1);
+        transform: translateY(-2px);
+    }
+    .stat-label {
+        color: #718096;
+        font-size: 12px;
+        margin-bottom: 3px;
+    }
+    .stat-value {
+        font-weight: 700;
+        color: #2d3748;
+        font-size: 16px;
+    }
+    .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+    }
+    .spinner {
+        margin-right: 10px;
+        color: #4299e1;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .vis-toggle-btn {
+        margin-top: 20px;
+        background: linear-gradient(45deg, #4299e1, #667eea);
+        border: none;
+        color: white;
+        transition: all 0.3s;
+    }
+    .vis-toggle-btn:hover {
+        background: linear-gradient(45deg, #667eea, #4299e1);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(66,153,225,0.4);
+    }
+    .tab-container {
+        margin-bottom: 20px;
+    }
+    .vis-tabs {
+        display: flex;
+        border-bottom: 1px solid #e2e8f0;
+        margin-bottom: 15px;
+    }
+    .vis-tab {
+        padding: 8px 16px;
+        cursor: pointer;
+        color: #718096;
+        font-weight: 600;
+        transition: all 0.2s;
+        border-bottom: 3px solid transparent;
+        margin-right: 5px;
+    }
+    .vis-tab:hover {
+        color: #4a5568;
+        background-color: rgba(237,242,247,0.5);
+    }
+    .vis-tab.active {
+        color: #4299e1;
+        border-bottom-color: #4299e1;
+    }
+    .vis-tab-content {
+        display: none;
+    }
+    .vis-tab-content.active {
+        display: block;
+    }
+    
+    /* 批量检测功能样式 */
+    .detection-tabs {
+        display: flex;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .detection-tab {
+        padding: 10px 20px;
+        cursor: pointer;
+        color: #718096;
+        font-weight: 600;
+        transition: all 0.2s;
+        border-bottom: 3px solid transparent;
+        margin-right: 5px;
+    }
+    .detection-tab:hover {
+        color: #4a5568;
+    }
+    .detection-tab.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+    }
+    .detection-tab-content {
+        display: none;
+    }
+    .detection-tab-content.active {
+        display: block;
+    }
+    .file-upload-container {
+        border: 2px dashed #cbd5e0;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 20px;
+        transition: all 0.3s;
+    }
+    .file-upload-container:hover {
+        border-color: #667eea;
+        background-color: rgba(102,126,234,0.05);
+    }
+    .file-input {
+        display: none;
+    }
+    .file-label {
+        cursor: pointer;
+        display: block;
+        margin-bottom: 10px;
+    }
+    .file-info {
+        font-size: 14px;
+        color: #718096;
+        margin-top: 10px;
+    }
+    .template-download {
+        margin-top: 15px;
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.3s;
+    }
+    .template-download:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+    .batch-action-container {
+        text-align: center;
+        margin-top: 20px;
+    }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="detection-form">
+    <div class="nav-links">
+        <a href="{% url 'history' %}" class="btn btn-info">
+            <i class="fas fa-history"></i> 查看历史记录
+        </a>
+    </div>
+
+    {% csrf_token %}
+    <h2 class="page-title text-center">短信内容检测</h2>
+    
+    <!-- 检测方式选择标签页 -->
+    <div class="detection-tabs">
+        <div class="detection-tab active" data-tab="single-check">
+            <i class="fas fa-envelope"></i> 单条检测
+        </div>
+        <div class="detection-tab" data-tab="batch-check">
+            <i class="fas fa-file-excel"></i> 批量检测
+        </div>
+    </div>
+    
+    <!-- 单条检测内容 -->
+    <div class="detection-tab-content active" id="single-check-content">
+        <div class="form-group">
+            <input class="form-control input-lg" id="msg_box" type="text" placeholder="请输入需要检测的短信内容..." />
+        </div>
+        
+        <div class="text-center">
+            <button type="button" class="btn btn-lg btn-check" onclick="runCheck()">
+                <i class="fas fa-search"></i> 开始检测
+            </button>
+        </div>
+
+        <div class="result-panel">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title"><i class="fas fa-chart-bar"></i> 分析结果</h3>
+                </div>
+                <div class="panel-body">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>算法名称</th>
+                                <th>检测结果</th>
+                            </tr>
+                        </thead>
+                        <tbody id="result_table">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="final_result_container" class="final-result">
+            <h4>综合评估结果: <span id="final_result"></span></h4>
+        </div>
+        
+        <div class="text-center">
+            <button type="button" class="btn btn-lg vis-toggle-btn" id="toggle_vis_btn" style="display:none;">
+                <i class="fas fa-chart-pie"></i> 查看可视化分析
+            </button>
+        </div>
+    </div>
+    
+    <!-- 批量检测内容 -->
+    <div class="detection-tab-content" id="batch-check-content">
+        <div class="file-upload-container">
+            <form id="excel_upload_form" enctype="multipart/form-data">
+                {% csrf_token %}
+                <label for="excel_file" class="file-label">
+                    <i class="fas fa-cloud-upload-alt fa-3x" style="color: #667eea;"></i>
+                    <p>点击或拖拽上传Excel文件</p>
+                </label>
+                <input type="file" id="excel_file" name="excel_file" class="file-input" accept=".xlsx,.xls">
+                <div id="file_info" class="file-info">尚未选择文件</div>
+            </form>
+            
+            <div class="template-download">
+                <a href="{% url 'download_excel_template' %}" target="_blank">
+                    <i class="fas fa-download"></i> 下载Excel模板
+                </a>
+            </div>
+        </div>
+        
+        <div class="batch-action-container">
+            <button type="button" class="btn btn-lg btn-check" id="start_batch_check" disabled>
+                <i class="fas fa-tasks"></i> 开始批量检测
+            </button>
+        </div>
+        
+        <div id="batch_result_message" class="alert alert-info" style="display:none; margin-top: 20px;">
+            <i class="fas fa-spinner fa-spin"></i> 正在处理...
+        </div>
+    </div>
+
+    <!-- 可视化分析区域 -->
+    <div id="visualization_section" class="visualization-section">
+        <h3><i class="fas fa-chart-line"></i> 文本可视化分析</h3>
+        
+        <div class="stats-container" id="text_stats">
+            <div class="loading-overlay">
+                <i class="fas fa-spinner fa-spin spinner fa-2x"></i>
+                <span>正在加载统计数据...</span>
+            </div>
+        </div>
+        
+        <div class="tab-container">
+            <div class="vis-tabs">
+                <div class="vis-tab active" data-tab="wordcloud">
+                    <i class="fas fa-cloud"></i> 词云图
+                </div>
+                <div class="vis-tab" data-tab="freq">
+                    <i class="fas fa-chart-bar"></i> 词频分布
+                </div>
+            </div>
+            
+            <div class="vis-tab-content active" id="wordcloud_tab">
+                <div class="vis-container">
+                    <div class="wordcloud-container" id="wordcloud_container">
+                        <div class="loading-overlay" id="wordcloud_loading">
+                            <i class="fas fa-spinner fa-spin spinner fa-2x"></i>
+                            <span>正在生成词云...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="vis-tab-content" id="freq_tab">
+                <div class="vis-container">
+                    <div class="chart-container" id="freq_container">
+                        <div class="loading-overlay" id="freq_loading">
+                            <i class="fas fa-spinner fa-spin spinner fa-2x"></i>
+                            <span>正在生成词频分布图...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+    let charts = {}; // 存储图表实例
+
+    // 随机颜色生成函数
+    function getRandomColor(index, total) {
+        const hue = (index / total) * 360;
+        return `hsla(${hue}, 70%, 60%, 0.7)`;
+    }
+
+    function runCheck() {
+        var msgBox = $('#msg_box');
+        var msg = msgBox.val();
+        
+        if (!msg) {
+            alert("请输入待检测短信");
+            msgBox.focus();
+            return;
+        }
+
+        $('#result_table').empty();
+        $('#final_result_container').removeClass('spam normal');
+        
+        // 隐藏可视化部分
+        $('#visualization_section').hide();
+        $('#toggle_vis_btn').hide();
+        
+        $.ajax({
+            url: "/classifier/",
+            type: "POST",
+            data: {msg: msg},
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            success: function(data) {
+                const typeMap = ['success', 'info', 'warning', 'error'];
+                data.details.forEach((result, index) => {
+                    const resultText = result.classNum === 1 ? '垃圾短信' : '正常短信';
+                    const row = `<tr class="${typeMap[index % 4]}">
+                        <td><i class="fas fa-robot"></i> ${result.algorithm}</td>
+                        <td>${resultText}</td>
+                    </tr>`;
+                    $('#result_table').append(row);
+                });
+
+                const finalResult = data.result === 1 ? '垃圾短信' : '正常短信';
+                $('#final_result').text(finalResult);
+                $('#final_result_container').addClass(data.result === 1 ? 'spam' : 'normal');
+                
+                // 显示可视化按钮
+                $('#toggle_vis_btn').show();
+            },
+            error: function(xhr, status, error) {
+                if (xhr.status === 401) {
+                    window.location.href = '/login/';
+                } else {
+                    alert("检测失败，请重试");
+                    console.error("Error:", error);
+                }
+            }
+        });
+    }
+    
+    // 加载可视化
+    function loadVisualization() {
+        const msg = $('#msg_box').val();
+        
+        if (!msg) {
+            alert("请先输入文本内容");
+            return;
+        }
+        
+        $('#visualization_section').show();
+        
+        // 生成词云
+        generateWordcloud(msg);
+        
+        // 生成词频分布图和统计信息
+        generateCharts(msg);
+    }
+    
+    // 生成词云图
+    function generateWordcloud(text) {
+        $('#wordcloud_loading').show();
+        
+        $.ajax({
+            url: "/api/generate_wordcloud/",
+            type: "POST",
+            data: {text: text},
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            success: function(data) {
+                $('#wordcloud_loading').hide();
+                
+                // 初始化词云图
+                if (charts.wordcloud) {
+                    charts.wordcloud.dispose();
+                }
+                
+                const container = document.getElementById('wordcloud_container');
+                charts.wordcloud = echarts.init(container);
+                
+                // 计算最大最小值以设置合适的字体大小
+                let maxValue = 1;
+                if (data.wordcloud && data.wordcloud.length > 0) {
+                    maxValue = data.wordcloud[0].value;
+                }
+                
+                const option = {
+                    tooltip: {
+                        show: true,
+                        formatter: function(params) {
+                            return params.name + ': ' + params.value;
+                        },
+                        backgroundColor: 'rgba(50,50,50,0.8)',
+                        borderColor: 'rgba(255,255,255,0.2)',
+                        borderWidth: 1,
+                        padding: [5, 10],
+                        textStyle: {
+                            color: '#fff',
+                            fontSize: 14
+                        }
+                    },
+                    series: [{
+                        type: 'wordCloud',
+                        shape: 'circle',
+                        left: 'center',
+                        top: 'center',
+                        width: '90%',
+                        height: '90%',
+                        right: null,
+                        bottom: null,
+                        sizeRange: [14, Math.max(40, Math.min(60, maxValue * 2))],
+                        rotationRange: [-45, 45],
+                        rotationStep: 5,
+                        gridSize: 8,
+                        drawOutOfBound: false,
+                        layoutAnimation: true,
+                        textStyle: {
+                            fontFamily: "'Helvetica Neue', 'Helvetica', 'Arial', sans-serif",
+                            fontWeight: 'bold',
+                            color: function() {
+                                return 'rgb(' + [
+                                    Math.round(Math.random() * 200),
+                                    Math.round(Math.random() * 160),
+                                    Math.round(Math.random() * 200)
+                                ].join(',') + ')';
+                            }
+                        },
+                        emphasis: {
+                            focus: 'self',
+                            textStyle: {
+                                shadowBlur: 10,
+                                shadowColor: '#333'
+                            }
+                        },
+                        data: data.wordcloud
+                    }]
+                };
+                
+                // 设置选项并渲染
+                charts.wordcloud.setOption(option);
+                
+                // 响应窗口大小变化
+                window.addEventListener('resize', function() {
+                    if (charts.wordcloud) {
+                        charts.wordcloud.resize();
+                    }
+                });
+            },
+            error: function(xhr, status, error) {
+                $('#wordcloud_loading').hide();
+                console.error("生成词云图出错:", error);
+                $('#wordcloud_container').html('<div class="alert alert-danger m-3">生成词云图失败，请重试</div>');
+            }
+        });
+    }
+    
+    // 生成词频分布图和统计信息
+    function generateCharts(text) {
+        $('#freq_loading').show();
+        $('#text_stats .loading-overlay').show();
+        
+        $.ajax({
+            url: "/api/generate_charts/",
+            type: "POST",
+            data: {text: text},
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            success: function(data) {
+                $('#freq_loading').hide();
+                $('#text_stats .loading-overlay').hide();
+                
+                // 更新统计信息
+                updateStats(data.stats);
+                
+                // 更新词频分布图
+                updateFreqChart(data.freq_data);
+            },
+            error: function(xhr, status, error) {
+                $('#freq_loading').hide();
+                $('#text_stats .loading-overlay').hide();
+                console.error("生成图表数据出错:", error);
+                $('#freq_container').html('<div class="alert alert-danger m-3">生成词频图表失败，请重试</div>');
+                $('#text_stats').html('<div class="alert alert-danger m-3">获取统计数据失败，请重试</div>');
+            }
+        });
+    }
+    
+    // 更新词频分布图
+    function updateFreqChart(freqData) {
+        if (charts.freq) {
+            charts.freq.dispose();
+        }
+        
+        const container = document.getElementById('freq_container');
+        charts.freq = echarts.init(container);
+        
+        const colors = freqData.values.map((_, index) => getRandomColor(index, freqData.values.length));
+        
+        const option = {
+            title: {
+                text: '词频分布图',
+                left: 'center',
+                textStyle: {
+                    fontSize: 16,
+                    fontWeight: 'bold',
+                    color: '#4a5568'
+                }
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                },
+                formatter: '{b}: {c}'
+            },
+            grid: {
+                left: '5%',
+                right: '5%',
+                bottom: '10%',
+                top: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: freqData.labels,
+                axisLabel: {
+                    interval: 0,
+                    rotate: 45,
+                    color: '#718096'
+                },
+                name: '词汇',
+                nameTextStyle: {
+                    color: '#718096',
+                    fontSize: 12
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '出现频率',
+                nameTextStyle: {
+                    color: '#718096',
+                    fontSize: 12
+                },
+                axisLabel: {
+                    color: '#718096'
+                }
+            },
+            series: [{
+                name: '词频统计',
+                type: 'bar',
+                data: freqData.values,
+                itemStyle: {
+                    color: function(params) {
+                        return colors[params.dataIndex];
+                    }
+                },
+                emphasis: {
+                    itemStyle: {
+                        shadowBlur: 10,
+                        shadowOffsetX: 0,
+                        shadowColor: 'rgba(0, 0, 0, 0.5)'
+                    }
+                },
+                label: {
+                    show: true,
+                    position: 'top',
+                    formatter: '{c}'
+                },
+                barWidth: '60%'
+            }]
+        };
+        
+        charts.freq.setOption(option);
+        
+        // 响应窗口大小变化
+        window.addEventListener('resize', function() {
+            if (charts.freq) {
+                charts.freq.resize();
+            }
+        });
+    }
+    
+    // 更新统计信息
+    function updateStats(stats) {
+        let statsHtml = `
+            <div class="row">
+                <div class="col-md-3 col-sm-6 col-6">
+                    <div class="stat-item">
+                        <div class="stat-label"><i class="fas fa-font mr-2"></i>总字数</div>
+                        <div class="stat-value">${stats.char_count}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 col-6">
+                    <div class="stat-item">
+                        <div class="stat-label"><i class="fas fa-file-word mr-2"></i>总词数</div>
+                        <div class="stat-value">${stats.word_count}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 col-6">
+                    <div class="stat-item">
+                        <div class="stat-label"><i class="fas fa-fingerprint mr-2"></i>独立词数</div>
+                        <div class="stat-value">${stats.unique_words}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 col-6">
+                    <div class="stat-item">
+                        <div class="stat-label"><i class="fas fa-ruler-horizontal mr-2"></i>平均词长</div>
+                        <div class="stat-value">${stats.avg_word_length.toFixed(2)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        $('#text_stats').html(statsHtml);
+    }
+    
+    // 初始化Tab切换
+    function initTabs() {
+        $('.vis-tab').click(function() {
+            // 移除所有激活状态
+            $('.vis-tab').removeClass('active');
+            $('.vis-tab-content').removeClass('active');
+            
+            // 添加当前tab的激活状态
+            $(this).addClass('active');
+            const tabId = $(this).data('tab') + '_tab';
+            $('#' + tabId).addClass('active');
+            
+            // 重新调整图表大小
+            if (tabId === 'wordcloud_tab' && charts.wordcloud) {
+                charts.wordcloud.resize();
+            } else if (tabId === 'freq_tab' && charts.freq) {
+                charts.freq.resize();
+            }
+        });
+        
+        // 检测方式Tab切换
+        $('.detection-tab').click(function() {
+            // 移除所有激活状态
+            $('.detection-tab').removeClass('active');
+            $('.detection-tab-content').removeClass('active');
+            
+            // 添加当前tab的激活状态
+            $(this).addClass('active');
+            const tabId = $(this).data('tab') + '-content';
+            $('#' + tabId).addClass('active');
+        });
+    }
+    
+    // 处理文件上传
+    function handleFileUpload() {
+        const fileInput = $('#excel_file');
+        const fileInfo = $('#file_info');
+        const uploadButton = $('#start_batch_check');
+        
+        fileInput.change(function() {
+            const file = fileInput[0].files[0];
+            if (file) {
+                // 检查文件类型
+                if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+                    fileInfo.text(`已选择: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`);
+                    uploadButton.prop('disabled', false);
+                } else {
+                    fileInfo.text('请选择Excel文件(.xlsx或.xls)');
+                    uploadButton.prop('disabled', true);
+                }
+            } else {
+                fileInfo.text('尚未选择文件');
+                uploadButton.prop('disabled', true);
+            }
+        });
+        
+        // 绑定拖拽事件
+        const dropArea = $('.file-upload-container');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea[0].addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea[0].addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea[0].addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropArea.addClass('highlight');
+        }
+        
+        function unhighlight() {
+            dropArea.removeClass('highlight');
+        }
+        
+        dropArea[0].addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                fileInput[0].files = files;
+                fileInput.trigger('change');
+            }
+        }
+    }
+    
+    // 批量检测处理函数
+    function processBatchCheck() {
+        const fileInput = $('#excel_file');
+        const resultMessage = $('#batch_result_message');
+        
+        if (fileInput[0].files.length === 0) {
+            alert('请先选择Excel文件');
+            return;
+        }
+        
+        // 创建FormData对象
+        const formData = new FormData();
+        formData.append('excel_file', fileInput[0].files[0]);
+        formData.append('csrfmiddlewaretoken', csrftoken);
+        
+        // 显示处理中消息
+        resultMessage.html('<i class="fas fa-spinner fa-spin"></i> 正在处理数据，请稍候...');
+        resultMessage.show();
+        
+        // 发送请求
+        $.ajax({
+            url: '/batch_check/',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            xhrFields: {
+                responseType: 'blob' // 重要：指定响应类型为blob
+            },
+            success: function(response, status, xhr) {
+                // 检查是否是文件下载响应
+                const contentType = xhr.getResponseHeader('content-type');
+                if (contentType && contentType.indexOf('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') !== -1) {
+                    // 这是Excel文件响应，处理文件下载
+                    const contentDisposition = xhr.getResponseHeader('content-disposition');
+                    let filename = '检测结果.xlsx';
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/"/g, '');
+                        }
+                    }
+                    
+                    // 创建下载链接
+                    const blob = new Blob([response], {type: contentType});
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                    
+                    resultMessage.html('<i class="fas fa-check-circle"></i> 处理完成，结果已下载');
+                    resultMessage.removeClass('alert-info').addClass('alert-success');
+                } else {
+                    // 如果不是Excel文件，可能是错误响应
+                    try {
+                        const reader = new FileReader();
+                        reader.onload = function() {
+                            try {
+                                const errorObj = JSON.parse(this.result);
+                                resultMessage.html(`<i class="fas fa-exclamation-circle"></i> ${errorObj.error || '处理失败'}`);
+                                resultMessage.removeClass('alert-info').addClass('alert-danger');
+                            } catch (e) {
+                                resultMessage.html('<i class="fas fa-exclamation-circle"></i> 处理失败，响应格式不正确');
+                                resultMessage.removeClass('alert-info').addClass('alert-danger');
+                            }
+                        };
+                        reader.readAsText(response);
+                    } catch (e) {
+                        resultMessage.html('<i class="fas fa-exclamation-circle"></i> 处理失败，响应格式不正确');
+                        resultMessage.removeClass('alert-info').addClass('alert-danger');
+                    }
+                }
+            },
+            error: function(xhr, status, error) {
+                let errorMessage = '处理失败，请重试';
+                try {
+                    if (xhr.responseType === 'blob') {
+                        // 尝试将blob读取为文本以获取错误信息
+                        const reader = new FileReader();
+                        reader.onload = function() {
+                            try {
+                                const errorObj = JSON.parse(this.result);
+                                resultMessage.html(`<i class="fas fa-exclamation-circle"></i> ${errorObj.error || errorMessage}`);
+                            } catch (e) {
+                                resultMessage.html(`<i class="fas fa-exclamation-circle"></i> ${errorMessage}`);
+                            }
+                            resultMessage.removeClass('alert-info').addClass('alert-danger');
+                        };
+                        reader.readAsText(xhr.response);
+                    } else {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.error) {
+                            errorMessage = response.error;
+                        }
+                        resultMessage.html(`<i class="fas fa-exclamation-circle"></i> ${errorMessage}`);
+                        resultMessage.removeClass('alert-info').addClass('alert-danger');
+                    }
+                } catch (e) {
+                    resultMessage.html(`<i class="fas fa-exclamation-circle"></i> ${errorMessage}`);
+                    resultMessage.removeClass('alert-info').addClass('alert-danger');
+                }
+            }
+        });
+    }
+    
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+        // 初始化Tab切换
+        initTabs();
+        
+        // 初始化文件上传
+        handleFileUpload();
+        
+        // 绑定可视化按钮点击事件
+        $('#toggle_vis_btn').click(function() {
+            const isVisible = $('#visualization_section').is(':visible');
+            
+            if (isVisible) {
+                $('#visualization_section').hide();
+                $(this).html('<i class="fas fa-chart-pie"></i> 查看可视化分析');
+            } else {
+                loadVisualization();
+                $(this).html('<i class="fas fa-eye-slash"></i> 隐藏可视化分析');
+            }
+        });
+        
+        // 绑定批量检测按钮点击事件
+        $('#start_batch_check').click(function() {
+            processBatchCheck();
+        });
+    });
+</script>
+{% endblock %}

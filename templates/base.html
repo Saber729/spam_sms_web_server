@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}基于轻量机器学习驱动的钓鱼与营销短信文本检测系统{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.staticfile.org/twitter-bootstrap/3.3.7/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/bootstrap/3.3.7/css/bootstrap-theme.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        .navbar-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 0;
+        }
+        .navbar-custom .navbar-brand,
+        .navbar-custom .navbar-nav > li > a {
+            color: white;
+            transition: all 0.3s;
+        }
+        .navbar-custom .navbar-brand:hover,
+        .navbar-custom .navbar-nav > li > a:hover {
+            color: rgba(255,255,255,0.8);
+            background-color: rgba(255,255,255,0.1);
+        }
+        .navbar-custom .navbar-nav > .active > a,
+        .navbar-custom .navbar-nav > .active > a:hover {
+            color: white;
+            background-color: rgba(255,255,255,0.2);
+        }
+        .main-container {
+            padding-top: 70px;
+            min-height: calc(100vh - 70px);
+        }
+        .page-title {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-custom navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false">
+                    <span class="sr-only">Toggle navigation</span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+                <a class="navbar-brand" href="/index/">
+                    <i class="fas fa-shield-alt"></i> 钓鱼与营销短信文本检测系统
+                </a>
+            </div>
+            <div id="navbar" class="collapse navbar-collapse">
+                <ul class="nav navbar-nav">
+                    <li {% if request.path == '/index/' %}class="active"{% endif %}>
+                        <a href="/index/"><i class="fas fa-search"></i> 在线检测</a>
+                    </li>
+                    <li {% if request.path == '/train/' %}class="active"{% endif %}>
+                        <a href="/train/"><i class="fas fa-cogs"></i> 模型训练</a>
+                    </li>
+                    <li {% if request.path == '/history/' %}class="active"{% endif %}>
+                        <a href="/history/"><i class="fas fa-history"></i> 历史记录</a>
+                    </li>
+                    <li>
+                        <a href="/download_excel_template/"><i class="fas fa-file-excel"></i> 下载模板</a>
+                    </li>
+                </ul>
+                <ul class="nav navbar-nav navbar-right">
+                    <li><a href="/logout/"><i class="fas fa-sign-out-alt"></i> 退出</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container main-container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.2.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html> 

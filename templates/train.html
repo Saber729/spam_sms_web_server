@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+
+{% block title %}模型训练 - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .train-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 30px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+    .algorithm-select {
+        margin-bottom: 20px;
+    }
+    .progress {
+        height: 25px;
+        margin: 20px 0;
+        background-color: rgba(102,126,234,0.1);
+    }
+    .progress-bar {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        transition: width .6s ease;
+        font-size: 14px;
+        line-height: 25px;
+    }
+    .metrics-container {
+        margin-top: 30px;
+    }
+    .metric-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: transform 0.3s;
+    }
+    .metric-card:hover {
+        transform: translateY(-5px);
+    }
+    .metric-title {
+        color: #667eea;
+        font-size: 16px;
+        font-weight: 500;
+        margin-bottom: 10px;
+    }
+    .metric-value {
+        font-size: 24px;
+        font-weight: 300;
+        color: #2d3748;
+    }
+    .chart-container {
+        margin-top: 30px;
+        height: 300px;
+    }
+    .btn-train {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        border: none;
+        color: white;
+        transition: all 0.3s;
+        margin-top: 20px;
+    }
+    .btn-train:hover {
+        background: linear-gradient(45deg, #764ba2, #667eea);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+    }
+    .training-status {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        display: none;
+    }
+    .status-running {
+        background-color: rgba(102,126,234,0.1);
+        color: #667eea;
+    }
+    .status-complete {
+        background-color: rgba(72,187,120,0.1);
+        color: #48bb78;
+    }
+    .status-error {
+        background-color: rgba(245,101,101,0.1);
+        color: #f56565;
+    }
+</style>
+<link rel="stylesheet" href="https://unpkg.com/chart.js@2.9.4/dist/Chart.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="train-container">
+    <h2 class="page-title text-center">模型训练</h2>
+    
+    <div class="algorithm-select">
+        <label class="form-label">选择算法：</label>
+        <select class="form-control" id="algorithm">
+            <option value="adaboost">AdaBoost</option>
+            <option value="decision_tree">决策树</option>
+            <option value="naive_bayes">朴素贝叶斯</option>
+            <option value="perceptron">感知机</option>
+            <option value="lr">逻辑回归</option>
+            <option value="svm">支持向量机</option>
+            <option value="knn">K近邻算法</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">训练数据比例：</label>
+        <input type="range" class="form-control-range" id="train_ratio" 
+               min="60" max="90" value="80" step="5">
+        <small class="form-text text-muted">
+            训练集占比：<span id="train_ratio_value">80</span>%
+        </small>
+    </div>
+
+    <div class="text-center">
+        <button type="button" class="btn btn-lg btn-train" id="startTraining">
+            <i class="fas fa-play"></i> 开始训练
+        </button>
+    </div>
+
+    <div class="training-status" id="trainingStatus">
+        <i class="fas fa-spinner fa-spin"></i> 
+        <span id="statusText">正在训练中...</span>
+    </div>
+
+    <div class="progress">
+        <div class="progress-bar progress-bar-striped active" role="progressbar" 
+             id="trainingProgress" style="width: 0%">
+            0%
+        </div>
+    </div>
+
+    <div class="metrics-container">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title">准确率</div>
+                    <div class="metric-value" id="accuracy">-</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title">精确率</div>
+                    <div class="metric-value" id="precision">-</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title">召回率</div>
+                    <div class="metric-value" id="recall">-</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title">F1值</div>
+                    <div class="metric-value" id="f1">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="lossChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js"></script>
+<script>
+let trainingChart;
+let isTraining = false;
+
+// 初始化损失函数图表
+function initChart() {
+    const ctx = document.getElementById('lossChart').getContext('2d');
+    trainingChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: '训练损失',
+                borderColor: '#667eea',
+                data: [],
+                fill: false
+            }, {
+                label: '验证损失',
+                borderColor: '#764ba2',
+                data: [],
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                xAxes: [{
+                    display: true,
+                    scaleLabel: {
+                        display: true,
+                        labelString: '训练轮次'
+                    }
+                }],
+                yAxes: [{
+                    display: true,
+                    scaleLabel: {
+                        display: true,
+                        labelString: '损失值'
+                    }
+                }]
+            }
+        }
+    });
+}
+
+// 更新训练进度
+function updateProgress() {
+    if (!isTraining) return;
+    
+    $.get('/api/training_progress/', function(data) {
+        const progress = data.progress;
+        const status = data.status;
+        
+        // 更新进度条
+        $('#trainingProgress').css('width', progress + '%')
+                            .text(progress + '%');
+        
+        // 更新状态文本
+        let statusText = '';
+        switch(status) {
+            case 'running':
+                statusText = '正在训练中...';
+                break;
+            case 'complete':
+                statusText = '训练完成！';
+                break;
+            case 'error':
+                statusText = '训练出错：' + data.error;
+                break;
+            default:
+                statusText = '准备训练...';
+        }
+        $('#statusText').text(statusText);
+        
+        // 更新状态样式
+        $('#trainingStatus').removeClass('status-running status-complete status-error');
+        if (status === 'running') {
+            $('#trainingStatus').addClass('status-running');
+            // 如果还在训练中，继续更新
+            setTimeout(updateProgress, 500);  // 减少更新间隔到500ms
+        } else if (status === 'complete') {
+            $('#trainingStatus').addClass('status-complete');
+            isTraining = false;
+            // 强制更新进度为100%
+            $('#trainingProgress').css('width', '100%').text('100%');
+            updateMetrics();
+        } else if (status === 'error') {
+            $('#trainingStatus').addClass('status-error');
+            isTraining = false;
+        }
+    }).fail(function(error) {
+        console.error('获取训练进度失败:', error);
+        $('#trainingStatus').removeClass('status-running')
+                          .addClass('status-error');
+        $('#statusText').text('获取训练进度失败');
+        isTraining = false;
+    });
+}
+
+// 更新评估指标
+function updateMetrics() {
+    $.get('/api/training_metrics/', function(data) {
+        $('#accuracy').text((data.accuracy * 100).toFixed(2) + '%');
+        $('#precision').text((data.precision * 100).toFixed(2) + '%');
+        $('#recall').text((data.recall * 100).toFixed(2) + '%');
+        $('#f1').text((data.f1 * 100).toFixed(2) + '%');
+        
+        // 更新图表
+        trainingChart.data.labels = data.epochs;
+        trainingChart.data.datasets[0].data = data.train_loss;
+        trainingChart.data.datasets[1].data = data.val_loss;
+        trainingChart.update();
+    });
+}
+
+// 开始训练
+$('#startTraining').click(function() {
+    if (isTraining) return;
+    
+    const algorithm = $('#algorithm').val();
+    const trainRatio = $('#train_ratio').val();
+    
+    isTraining = true;
+    $('#trainingStatus').removeClass('status-complete status-error')
+                       .addClass('status-running')
+                       .show();
+    $('#statusText').text('正在训练中...');
+    
+    $.ajax({
+        url: '/api/start_training/',
+        method: 'POST',
+        data: {
+            algorithm: algorithm,
+            train_ratio: trainRatio
+        },
+        success: function(response) {
+            if (response.status === 'started') {
+                updateProgress();
+            } else {
+                $('#trainingStatus').removeClass('status-running')
+                                  .addClass('status-error');
+                $('#statusText').text('启动训练失败：' + response.error);
+                isTraining = false;
+            }
+        },
+        error: function(xhr, status, error) {
+            $('#trainingStatus').removeClass('status-running')
+                              .addClass('status-error');
+            $('#statusText').text('启动训练失败：' + error);
+            isTraining = false;
+        }
+    });
+});
+
+// 更新训练比例显示
+$('#train_ratio').on('input', function() {
+    $('#train_ratio_value').text($(this).val());
+});
+
+// 初始化
+$(document).ready(function() {
+    initChart();
+});
+</script>
+{% endblock %} 

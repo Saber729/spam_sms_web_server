@@ -1,0 +1,14 @@
+{
+  "name": "支持向量机",
+  "algorithm": "svm",
+  "metrics": {
+    "accuracy": 0.980525,
+    "precision": 0.8580082249638769,
+    "recall": 0.9649375,
+    "f1": 0.9083367653115256
+  },
+  "success": true,
+  "train_size": 639998,
+  "test_size": 160000,
+  "train_ratio": 0.8
+}

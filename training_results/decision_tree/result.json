@@ -1,0 +1,14 @@
+{
+  "name": "决策树",
+  "algorithm": "decision_tree",
+  "metrics": {
+    "accuracy": 0.98728125,
+    "precision": 0.9517955354254287,
+    "recall": 0.919375,
+    "f1": 0.9353044031155621
+  },
+  "success": true,
+  "train_size": 639998,
+  "test_size": 160000,
+  "train_ratio": 0.8
+}

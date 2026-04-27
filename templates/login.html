@@ -1,0 +1,145 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>用户登录 - 基于轻量机器学习驱动的钓鱼与营销短信文本检测系统</title>
+    <link href="{% static 'login/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .main-title {
+            color: white;
+            font-size: 2em;
+            margin-bottom: 2rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            font-weight: 300;
+        }
+        .form-signin {
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+        .form-signin:hover {
+            transform: translateY(-5px);
+        }
+        .form-control {
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            padding: 12px 15px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.9);
+        }
+        .form-control:focus {
+            box-shadow: 0 0 0 2px rgba(102,126,234,0.25);
+            border-color: #667eea;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 10px;
+            transition: all 0.3s;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(45deg, #764ba2, #667eea);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+        .register-link {
+            margin: 20px 0;
+        }
+        .register-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .register-link a:hover {
+            color: #764ba2;
+            text-decoration: none;
+        }
+        .error-message {
+            color: #dc3545;
+            background: rgba(220,53,69,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .form-group {
+            position: relative;
+        }
+        .form-group i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #667eea;
+        }
+        .copyright {
+            color: rgba(255,255,255,0.8);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body class="text-center">
+    <div class="container">
+        <h1 class="main-title">AI 智能  高效检测</h1>
+        <form class="form-signin" action="/login/" method="post">
+            {% csrf_token %}
+            <h2 class="h4 mb-4 font-weight-normal">{{ tip }}</h2>
+            
+            <div class="form-group">
+                <input type="text" class="form-control" placeholder="{{ username }}" 
+                       required autofocus name="username">
+                <i class="fas fa-user"></i>
+            </div>
+            
+            <div class="form-group">
+                <input type="password" class="form-control" placeholder="{{ password }}" 
+                       required name="password">
+                <i class="fas fa-lock"></i>
+            </div>
+
+            <div class="register-link">
+                <a href="/register/">{{ go }} <i class="fas fa-arrow-right"></i></a>
+            </div>
+
+            {% if error %}
+            <div class="error-message">
+                <i class="fas fa-exclamation-circle"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <button class="btn btn-lg btn-primary btn-block" type="submit">
+                <i class="fas fa-sign-in-alt"></i> {{ login }}
+            </button>
+
+            <p class="copyright">
+                ©{{ year }}-{{ next_year }}
+            </p>
+        </form>
+    </div>
+
+    <script src="{% static 'login/js/jquery.js' %}"></script>
+    <script src="{% static 'login/js/bootstrap.min.js' %}"></script>
+</body>
+</html>

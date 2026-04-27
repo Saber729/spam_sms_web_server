@@ -1,0 +1,14 @@
+{
+  "name": "朴素贝叶斯",
+  "algorithm": "naive_bayes",
+  "metrics": {
+    "accuracy": 0.9542375,
+    "precision": 0.9946420428636571,
+    "recall": 0.5453125,
+    "f1": 0.7044243500726627
+  },
+  "success": true,
+  "train_size": 639998,
+  "test_size": 160000,
+  "train_ratio": 0.8
+}

@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}历史记录 - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 30px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+    .nav-links {
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .table th {
+        background-color: #f8f9fa;
+    }
+    .pagination {
+        margin-top: 20px;
+        justify-content: center;
+    }
+    .result-spam {
+        color: #dc3545;
+        font-weight: bold;
+    }
+    .result-normal {
+        color: #28a745;
+        font-weight: bold;
+    }
+    .total-records {
+        color: #6c757d;
+    }
+    .message-cell {
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .algorithm-cell {
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <div class="nav-links">
+        <a href="{% url 'index' %}" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> 返回检测页面
+        </a>
+        <span class="total-records">
+            共 {{ total_records }} 条记录
+        </span>
+    </div>
+
+    <h2 class="text-center mb-4">检测历史记录</h2>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th width="20%">检测时间</th>
+                    <th width="35%">短信内容</th>
+                    <th width="20%">检测结果</th>
+                    <th width="25%">使用算法</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in page_obj %}
+                <tr>
+                    <td>{{ record.created_at|date:"Y-m-d H:i:s" }}</td>
+                    <td class="message-cell" title="{{ record.message }}">{{ record.message }}</td>
+                    <td class="{% if record.is_spam %}result-spam{% else %}result-normal{% endif %}">
+                        {% if record.is_spam %}垃圾短信{% else %}正常短信{% endif %}
+                    </td>
+                    <td class="algorithm-cell" title="{{ record.algorithm }}">{{ record.algorithm }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center">暂无检测记录</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo; 上一页</a>
+            </li>
+            {% endif %}
+
+            {% for i in page_obj.paginator.page_range %}
+                {% if page_obj.number == i %}
+                <li class="page-item active">
+                    <span class="page-link">{{ i }}</span>
+                </li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}">{{ i }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">下一页 &raquo;</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %} 

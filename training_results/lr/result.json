@@ -1,0 +1,14 @@
+{
+  "name": "逻辑回归",
+  "algorithm": "lr",
+  "metrics": {
+    "accuracy": 0.98531875,
+    "precision": 0.9598463922387658,
+    "recall": 0.8904375,
+    "f1": 0.9238400933761307
+  },
+  "success": true,
+  "train_size": 639998,
+  "test_size": 160000,
+  "train_ratio": 0.8
+}

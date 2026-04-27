@@ -1,0 +1,14 @@
+{
+  "name": "AdaBoost",
+  "algorithm": "adaboost",
+  "metrics": {
+    "accuracy": 0.99106875,
+    "precision": 0.9761453499771257,
+    "recall": 0.9335,
+    "f1": 0.9543465065013896
+  },
+  "success": true,
+  "train_size": 639998,
+  "test_size": 160000,
+  "train_ratio": 0.8
+}

@@ -1,0 +1,14 @@
+{
+  "name": "K近邻",
+  "algorithm": "knn",
+  "metrics": {
+    "accuracy": 0.92375,
+    "precision": 0.9462915601023018,
+    "recall": 0.23581899298916506,
+    "f1": 0.37755102040816324
+  },
+  "success": true,
+  "train_size": 639998,
+  "test_size": 160000,
+  "train_ratio": 0.8
+}
